@@ -155,6 +155,9 @@
       photos
     ]).then(function (res) {
       DB = res[0];
+      // 规范化：保证每个栏目都有 items 数组（分组栏目可能没有 items 字段，
+      // 缺失会让搜索页的 forEach 抛错、整页渲染中断）
+      DB.sections.forEach(function (s) { if (!s.items) s.items = []; });
       PHOTOS = res[1];
       renderChrome();
       route();                                  // 若之前因数据未到被跳过，这里会补上
@@ -702,7 +705,8 @@
   function viewSearch(q) {
     q = (q || '').trim();
     if (!q) return '<h1 class="page-title">搜索</h1><p class="empty">请输入关键词。</p>';
-    var lower = q.toLowerCase();
+    // 多词搜索：按空白拆词，所有词都命中才算（AND）
+    var terms = q.split(/\s+/).filter(Boolean).map(function (t) { return t.toLowerCase(); });
     var uniq = {};
     var HITS = {};
     var total = 0;
@@ -717,10 +721,10 @@
     }
 
     DB.sections.forEach(function (s) {
-      var matchSec = s.name.toLowerCase().indexOf(lower) >= 0;
-      s.items.forEach(function (it) {
-        var blob = [it.title, it.note, it.year, it.text].join(' ').toLowerCase();
-        if (matchSec || blob.indexOf(lower) >= 0) {
+      var remain = terms.filter(function (t) { return s.name.toLowerCase().indexOf(t) < 0; });
+      (s.items || []).forEach(function (it) {
+        var blob = [it.title, it.note, it.year, it.text].map(function (x) { return String(x == null ? '' : x); }).join(' ').toLowerCase();
+        if (remain.length === 0 || terms.every(function (t) { return blob.indexOf(t) >= 0; })) {
           add(s.name, it.title, (it.linkType && it.linkType !== 'none') ? it.url : '',
             it.year ? String(it.year) : '', s.id, it.id, it.linkType);
           total++;
@@ -732,7 +736,7 @@
     var pblob = [p.name, p.nameEn, String(p.bio || '').replace(/<[^>]+>/g, ''), p.office, p.email, p.affiliation, (p.researchfields || []).join(' '),
       (p.courses || []).join(' '),
       (p.education || []).join(' ')].join(' ').toLowerCase();
-    if (pblob.indexOf(lower) >= 0) {
+    if (terms.every(function (t) { return pblob.indexOf(t) >= 0; })) {
       add('主页信息', p.name + '　' + p.affiliation, '', '个人简介 · 研究方向 · 联系方式');
       total++;
     }
@@ -764,7 +768,11 @@
 
   /* ---------------- router ---------------- */
   function parseHash(h) {
-    if (h.indexOf('/search') === 0) return { kind: 'search', q: decodeURIComponent(h.split('?q=')[1] || '') };
+    if (h.indexOf('/search') === 0) {
+      var q = '';
+      try { q = decodeURIComponent(h.split('?q=')[1] || ''); } catch (e) { q = h.split('?q=')[1] || ''; }
+      return { kind: 'search', q: q };
+    }
     if (h.indexOf('/t/') === 0) {
       var tp = h.slice(3).split('/');
       return { kind: 'item', sid: decodeURIComponent(tp[0]), iid: decodeURIComponent(tp[1] || '') };
