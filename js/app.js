@@ -801,8 +801,13 @@
     teardownGallery();   // 离开相册页时清掉轮播定时器与灯箱
 
     // 沉浸式相册（摄影）：隐藏页头页脚、纯黑背景；离开本页自动恢复
-    document.body.classList.toggle('immersive',
-      cur.kind === 'section' && cur.sid === 'photos');
+    // 用 add/remove 而非 toggle(cls, force)：旧内核会忽略第二个参数，
+    // 变成"每路由一次翻转一次"，相册之外也会被误加 immersive。
+    if (cur.kind === 'section' && cur.sid === 'photos') {
+      document.body.classList.add('immersive');
+    } else {
+      document.body.classList.remove('immersive');
+    }
 
     // 离开栏目页时，先记住其折叠状态与滚动位置
     if (lastRoute && lastRoute.kind === 'section') saveSecState(lastRoute.sid);
@@ -927,11 +932,48 @@
     }
   }, true);
 
+  /* 搜索统一入口。
+     不依赖 hashchange 事件：部分国产内核（360 极速等）在 JS 赋值 location.hash 后
+     不派发 hashchange，页面会停在原处、看起来"搜索没反应"。这里赋值后主动校验一次，
+     若路由没跟上就自己调 route()；route() 是幂等的，重复调用无副作用。 */
+  function goSearch(q) {
+    q = String(q == null ? '' : q).replace(/^\s+|\s+$/g, '');
+    if (!q) {
+      if (location.hash !== '#/') location.hash = '#/';
+      route();
+      return;
+    }
+    var target = '#/search?q=' + encodeURIComponent(q);
+    if (location.hash === target) { route(); return; }    // 同词重搜也要重新渲染
+    location.hash = target;
+    setTimeout(function () {
+      var cur = parseHash(location.hash.replace(/^#/, '') || '/');
+      if (cur.kind !== 'search') return;
+      if (!lastRoute || lastRoute.kind !== 'search' || lastRoute.q !== cur.q) route();
+    }, 50);
+  }
+
   $('#searchForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var q = $('#searchInput').value.trim();
-    if (!q) { location.hash = '#/'; return; }
-    location.hash = '#/search?q=' + encodeURIComponent(q);
+    goSearch($('#searchInput').value);
+  });
+
+  // 回车兜底：360 等浏览器给 input[type=search] 挂了自家的搜索联想，
+  // 回车可能被吞掉、form 的 submit 事件根本不触发；这里自己接住 Enter。
+  $('#searchInput').addEventListener('keydown', function (e) {
+    var k = e.key || e.keyCode;
+    if (k === 'Enter' || k === 13) {
+      e.preventDefault();
+      goSearch(this.value);
+    }
+  });
+
+  // 按钮兜底：同上，submit 被吞时直接接住点击。
+  // preventDefault 会阻止默认提交，因此不会和 submit 监听重复触发。
+  var sbtn = $('.search-btn');
+  if (sbtn) sbtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    goSearch($('#searchInput').value);
   });
 
   load();

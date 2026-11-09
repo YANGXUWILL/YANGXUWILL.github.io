@@ -3,11 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* 诊断：脚本报错时在页面底部显示红条，便于在个别浏览器上定位问题；不报错时完全不可见 */
+window.__errs = [];
+window.onerror = function (m, s, l, c) {
+  try {
+    window.__errs.push((s || '').split('/').pop() + ':' + l + ':' + c + ' ' + m);
+    setTimeout(function () {
+      var e = document.getElementById('__diag');
+      if (!e) {
+        e = document.createElement('div');
+        e.id = '__diag';
+        e.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;' +
+          'background:rgba(200,16,46,.94);color:#fff;font:12px/1.6 monospace;' +
+          'padding:6px 12px;white-space:pre-wrap;word-break:break-all';
+        (document.body || document.documentElement).appendChild(e);
+      }
+      e.textContent = '页面脚本错误 → ' + window.__errs.join(' | ');
+    }, 0);
+  } catch (x) {}
+};
+</script>
 <title>杨旭 语言学博士</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=202611091250">
 <meta name="description" content="杨旭，武汉大学文学院副教授，复旦大学语言学博士，研究方向包括汉语语法、语法理论、构式语法、认知语言学、社会语言学；主理微信公众号「摩登语言学」。">
 <link rel="canonical" href="https://www.yanghsu.com/">
 <meta name="robots" content="noindex,follow">
@@ -53,7 +74,7 @@
   </div>
 </footer>
 
-<script src="js/app.js"></script>
+<script src="js/app.js?v=202611091250"></script>
 <noscript><div class="wrap" style="padding-bottom:44px"><h2 class="blk-h">内容索引</h2><p>杨旭，武汉大学文学院副教授，复旦大学语言学博士。研究方向：汉语语法、语法理论、构式语法、认知语言学、社会语言学。主理微信公众号「摩登语言学」。本站全部内容（论文、著作、报告、项目、教学、科普、其他）见下列栏目页：</p><ul><li><a href="papers.html">论文</a></li><li><a href="books.html">著作</a></li><li><a href="talks.html">报告</a></li><li><a href="projects.html">项目</a></li><li><a href="ug-seminar.html">本科生语言学专题讨论会</a></li><li><a href="dachuang.html">大学生创新创业训练计划项目</a></li><li><a href="teaching-reform.html">教学改革与探索</a></li><li><a href="sci-books.html">书籍</a></li><li><a href="sci-essays.html">随笔</a></li><li><a href="sci-interviews.html">访谈</a></li><li><a href="photos.html">摄影</a></li><li><a href="blog.html">其他</a></li></ul></div></noscript>
 </body>
 </html>
