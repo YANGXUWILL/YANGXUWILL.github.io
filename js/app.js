@@ -172,15 +172,8 @@
     var p = DB.profile;
     document.title = p.tabTitle || (p.name + ' 学术主页');
     $('#siteName').innerHTML = esc(p.name) + (p.nameEn ? '<span class="name-en">' + esc(p.nameEn) + '</span>' : '');
-    var bits;
-    if (p.headline && String(p.headline).trim()) {
-      bits = [String(p.headline).trim()];
-    } else {
-      bits = [p.affiliation, p.title].filter(function (x) { return x && String(x).trim(); });
-      if (p.center) bits.push(p.center);
-    }
-    $('#siteAffil').textContent = bits.join(' · ');
 
+    // 顶栏单行：姓名 + 平铺导航（无悬停下拉，子栏目在栏目页顶部用锚点 pills 呈现）
     var nav = $('#nav');
     var top = DB.sections.filter(function (s) { return !s.parent; });
     var items = [{ id: 'home', name: '首页' }].concat(top.map(function (s) {
@@ -188,17 +181,14 @@
     }));
     nav.innerHTML = items.map(function (it) {
       var href = '#/' + (it.id === 'home' ? '' : 's/' + encodeURIComponent(it.id));
-      var link = '<a href="' + href + '" data-nav="' + esc(it.id) + '">' + esc(it.name) + '</a>';
-      var kids = DB.sections.filter(function (s) { return s.parent === it.id; });
-      if (!kids.length) return link;
-      // 有子栏目的顶级栏目：悬停/聚焦展开二级菜单，点击本身仍进入该栏目页
-      // 二级项链接到父栏目页并定位到该分组（?to=kid），这样上下滚动还能看到相邻栏目
-      return '<div class="nav-item">' + link +
-        '<div class="nav-menu">' + kids.map(function (k) {
-          return '<a href="#/s/' + encodeURIComponent(it.id) + '?to=' + encodeURIComponent(k.id) +
-            '" data-nav="' + esc(k.id) + '">' + esc(k.name) + '</a>';
-        }).join('') + '</div></div>';
+      return '<a href="' + href + '" data-nav="' + esc(it.id) + '">' + esc(it.name) + '</a>';
     }).join('');
+
+    // Ctrl/Cmd + K 聚焦搜索（桌面端提示）
+    if (window.innerWidth > 720) {
+      var kb = $('#searchKbd');
+      if (kb) kb.hidden = false;
+    }
 
     $('#footNote').textContent = '© ' + new Date().getFullYear() + ' ' + p.name;
   }
@@ -254,6 +244,17 @@
   /* ---------------- views ---------------- */
   function viewHome() {
     var p = DB.profile;
+
+    // 个人名片：姓名大字 + 头衔（顶栏瘦身后移到这里）
+    var headline = (p.headline && String(p.headline).trim())
+      ? String(p.headline).trim()
+      : [p.affiliation, p.title, p.center].filter(function (x) { return x && String(x).trim(); }).join(' · ');
+    var card = '<section class="blk profile-card">' +
+      '<h1 class="home-name">' + esc(p.name) +
+        (p.nameEn ? '<span class="home-name-en">' + esc(p.nameEn) + '</span>' : '') + '</h1>' +
+      (headline ? '<p class="home-headline">' + esc(headline) + '</p>' : '') +
+    '</section>';
+
     var h = '';
 
     if (p.bio) {
@@ -276,13 +277,16 @@
         '</ul></section>';
     }
 
+    // 两个二维码并排放进同一行，缩短左栏纵向长度
+    var qrCell = function (img, cap) {
+      return '<span class="qr-item"><img class="qr" src="' + esc(img) + '" alt="' + esc(cap) +
+        '" loading="lazy"><span class="qr-cap">' + esc(cap) + '</span></span>';
+    };
     var rows = [
       ['办公地点', p.office],
       ['电子邮件', p.email ? '<a href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>' : ''],
-      ['微信公众号', '摩登语言学（ID：Modern_Linguistics）' +
-        '<img class="qr" src="media/qrcode-modernling.jpg" alt="摩登语言学微信公众号二维码" loading="lazy">'],
-      ['小红书', '摩登语言学（ID：HomoloquensLab）' +
-        '<img class="qr" src="media/qrcode-xiaohongshu.jpg" alt="小红书二维码" loading="lazy">']
+      ['社交媒体', qrCell('media/qrcode-modernling.jpg', '微信公众号 摩登语言学（ID：Modern_Linguistics）') +
+        qrCell('media/qrcode-xiaohongshu.jpg', '小红书 HomoloquensLab')]
     ];
     var ls = (p.links || []).filter(function (l) { return l && l.url && String(l.url).trim(); });
     if (ls.length) {
@@ -298,19 +302,27 @@
         }).join('') + '</dl></section>';
     }
 
-    // 右栏：三本著作封面（图片即超链接，链到豆瓣书页）
+    // 右栏：三本著作小卡片（封面 + 书名 + 出版信息，链到豆瓣书页）
     var books = [
-      { img: 'media/book-chatgpt.jpg', href: 'https://book.douban.com/subject/36791452/', alt: '《ChatGPT来了：语言科学如何看待ChatGPT》（杨旭 [美]罗仁地 主编，上海教育出版社）' },
-      { img: 'media/book-mind.jpg', href: 'https://book.douban.com/subject/34926002/', alt: '《思维是平的》（[英]尼克·查特 著，杨旭 译，中信出版集团）' },
-      { img: 'media/book-3.jpg', href: 'https://book.douban.com/subject/37238649/', alt: '杨旭著作封面' }
+      { img: 'media/book-chatgpt.jpg', href: 'https://book.douban.com/subject/36791452/',
+        t: '《ChatGPT来了：语言科学如何看待ChatGPT》',
+        pub: '杨旭 [美]罗仁地 主编 · 上海教育出版社' },
+      { img: 'media/book-mind.jpg', href: 'https://book.douban.com/subject/34926002/',
+        t: '《思维是平的》',
+        pub: '[英]尼克·查特 著 杨旭 译 · 中信出版集团' },
+      { img: 'media/book-3.jpg', href: 'https://book.douban.com/subject/37238649/',
+        t: '《基于认知图景理论的句式研究》',
+        pub: '杨旭 著 · 中国社会科学出版社' }
     ];
     var side = '<aside class="home-side">' + books.map(function (b) {
-      return '<a class="book-link" href="' + esc(b.href) + '" target="_blank" rel="noopener">' +
-        '<img src="' + esc(b.img) + '" alt="' + esc(b.alt) + '" loading="lazy"></a>';
+      return '<a class="book-card" href="' + esc(b.href) + '" target="_blank" rel="noopener">' +
+        '<img src="' + esc(b.img) + '" alt="' + esc(b.t) + '" loading="lazy">' +
+        '<span class="book-t">' + esc(b.t) + '</span>' +
+        '<span class="book-p">' + esc(b.pub) + '</span></a>';
     }).join('') + '</aside>';
 
-    // 首页双栏：左 2/3（简介/研究方向/联系方式），右 1/3（著作封面）
-    return '<div class="home-grid"><div class="home-main">' + h + '</div>' + side + '</div>';
+    // 首页双栏：左 2/3（名片/简介/研究方向/联系方式），右 1/3（著作卡片）
+    return '<div class="home-grid"><div class="home-main">' + card + h + '</div>' + side + '</div>';
   }
 
   /* ---------------- 摄影（相册：展示框 + 全部照片网格） ---------------- */
@@ -393,18 +405,20 @@
 
     function hidePh() { if (ph) ph.classList.remove('show'); }
 
-    // 用缩略图顶替显示：主图淡出 → 同一时刻画面里只有一张图
+    // 用缩略图顶替显示：主图淡出 → 同一时刻画面里只有一张图（垫片出现即骨架退场）
     function showPh(src) {
       if (!ph) return;
       ph.src = src;
       ph.classList.add('show');
       img.classList.add('gal-dim');
+      if (stage) stage.classList.remove('gal-loading');
     }
 
-    // 主图就位：新图已可显示，主图淡入、垫片淡出（内容是同一张照片，属于无缝替换）
+    // 主图就位：新图已可显示，主图淡入、垫片淡出、骨架消失（内容是同一张照片，属于无缝替换）
     function reveal() {
       img.classList.remove('gal-dim');
       hidePh();
+      if (stage) stage.classList.remove('gal-loading');
     }
 
     function swapIn(idx, big) {
@@ -418,6 +432,7 @@
       };
       img.src = src;
       if (img.complete && img.naturalWidth > 0) reveal();
+      else if (stage) stage.classList.add('gal-loading');   // 未就绪：骨架占位，避免黑屏突兀
     }
 
     function makePre(idx, big) {
@@ -647,17 +662,22 @@
     // 相册栏目（摄影）：顶部展示框 + 全部照片网格
     if (s.type === 'gallery') return viewPhotos();
 
-    // 分组栏目（如"科研"）：子栏目渲染为可展开区块，默认全部展开
+    // 分组栏目（如"科研"）：顶部锚点 pills + 子栏目可展开区块，默认全部展开
     if (s.type === 'group') {
       var kids = DB.sections.filter(function (x) { return x.parent === sid; });
       if (!kids.length) return '<p class="empty">暂无内容。</p>';
       var st = SEC_STATE[sid] || null;
-      // 从二级菜单点进来（to）：全展开，确保上下滚动能看到相邻栏目
+      // 从旧版二级菜单链接进来（?to=kid）：全展开，确保上下滚动能看到相邻栏目
       var openKids = to ? kids.map(function (k) { return k.id; })
         : (st ? st.open : kids.map(function (k) { return k.id; }));
-      var g = '<div class="grps">' + kids.map(function (k) {
+      var pills = '<div class="pills" role="tablist" aria-label="子栏目导航">' +
+        kids.map(function (k) {
+          return '<a class="pill" href="#' + esc(k.id) + '" data-pill="' + esc(k.id) + '" role="button">' +
+            esc(k.name) + '<span class="pill-n">' + k.items.length + '</span></a>';
+        }).join('') + '</div>';
+      var g = pills + '<div class="grps">' + kids.map(function (k) {
         var isOpen = openKids.indexOf(k.id) >= 0;
-        return '<details class="grp" data-kid="' + esc(k.id) + '"' + (isOpen ? ' open' : '') + '>' +
+        return '<details class="grp" id="grp-' + esc(k.id) + '" data-kid="' + esc(k.id) + '"' + (isOpen ? ' open' : '') + '>' +
           '<summary><span class="car">▸</span><span class="grp-name">' + esc(k.name) + '</span>' +
           '<span class="cnt">共 ' + k.items.length + ' 条</span></summary>' +
           '<div class="grp-body">' +
@@ -798,6 +818,10 @@
     var view = $('#view');
     var cur = parseHash(h);
 
+    // 同步顶栏实际高度到 CSS 变量（移动端两行 / 桌面单行，相册展示框按它计算高度）
+    var hd = document.querySelector('.site-head');
+    if (hd) document.documentElement.style.setProperty('--head-h', hd.offsetHeight + 'px');
+
     teardownGallery();   // 离开相册页时清掉轮播定时器与灯箱
 
     // 沉浸式相册（摄影）：隐藏页头页脚、纯黑背景；离开本页自动恢复
@@ -890,34 +914,56 @@
   /* ---------------- events ---------------- */
   window.addEventListener('hashchange', function () { route(); restoreScroll(); });
 
-  // 二级菜单：点击"科研"或其中任一项后立即收起；鼠标/焦点离开该项后解除收起状态
-  (function bindNavMenu() {
-    var nav = $('#nav');
-    var blurring = false;                       // 屏蔽由 blur() 触发的 focusout
+  // 栏目页顶部锚点 pills：点击展开并滚动到对应子栏目（替代旧版悬停下拉）
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('.pill') : null;
+    if (!a) return;
+    var kid = a.getAttribute('data-pill');
+    var d = document.getElementById('grp-' + kid);
+    if (!d) return;
+    e.preventDefault();
+    d.open = true;
+    var head = document.querySelector('.site-head');
+    var off = (head && !document.body.classList.contains('head-hidden') ? head.offsetHeight : 0) + 12;
+    var y = d.getBoundingClientRect().top + window.scrollY - off;
+    window.scrollTo(0, y < 0 ? 0 : y);
+  });
 
-    function release(e) {
-      if (blurring) return;
-      var item = e.target && e.target.closest ? e.target.closest('.nav-item') : null;
-      if (!item) return;
-      if (e.relatedTarget && item.contains(e.relatedTarget)) return;  // 仍在该项内（含二级菜单）
-      item.classList.remove('menu-closed');
-    }
-
-    nav.addEventListener('click', function (e) {
-      var a = e.target && e.target.closest ? e.target.closest('a') : null;
-      if (!a || !nav.contains(a)) return;
-      var item = a.closest('.nav-item');
-      if (item) item.classList.add('menu-closed');
-      if (document.activeElement === a) {       // 清掉 :focus-within，否则焦点停留会让菜单常驻
-        blurring = true;
-        a.blur();
-        blurring = false;
-      }
-    });
-
-    nav.addEventListener('mouseout', release);
-    nav.addEventListener('focusout', release);
+  // 动态吸顶：向下滚动收起顶栏，向上滚动再出现（读长文时视野更开阔）
+  (function bindAutoHead() {
+    var head = null, lastY = 0, ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        if (!DB) return;
+        head = head || document.getElementById('siteHead');
+        if (!head) return;
+        // 沉浸式相册顶栏保持常驻（只 50px 左右），不参与收起
+        if (document.body.classList.contains('immersive')) { head.classList.remove('head-hidden'); return; }
+        var y = window.scrollY || 0;
+        if (y < 120 || y < lastY - 4) head.classList.remove('head-hidden');
+        else if (y > lastY + 4) head.classList.add('head-hidden');
+        lastY = y;
+      });
+    }, { passive: true });
   })();
+
+  // 窗口尺寸变化时重算顶栏高度（移动端两行 / 桌面单行高度不同，相册展示框依赖 --head-h）
+  window.addEventListener('resize', function () {
+    var hd = document.querySelector('.site-head');
+    if (hd) document.documentElement.style.setProperty('--head-h', hd.offsetHeight + 'px');
+  });
+
+  // Ctrl/Cmd + K 聚焦搜索框
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      var inp = document.getElementById('searchInput');
+      if (inp) { inp.focus(); inp.select(); }
+    }
+  });
 
   // 手动折叠/展开子栏目时同步进缓存，保证返回后状态一致
   document.addEventListener('toggle', function (e) {
