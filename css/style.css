@@ -178,7 +178,8 @@ a:hover{text-decoration:underline}
   background:none;border:none;border-radius:0;
   letter-spacing:.05em;line-height:1.9;
 }
-.chip + .chip::before{content:'·';margin:0 10px;color:#c0b8a8}
+/* 分隔点挂在条目后面（除最后一个）：换行时行首不会出现孤立的「·」 */
+.chip:not(:last-child)::after{content:'·';margin:0 0 0 10px;color:#c0b8a8}
 
 .kv{margin:0}
 .kv div{
@@ -191,14 +192,13 @@ a:hover{text-decoration:underline}
   font-size:14px;letter-spacing:.06em;
 }
 .kv dd{margin:0;flex:1;color:var(--ink-soft);min-width:0;word-break:break-word}
-/* 二维码：缩小并横向并排 */
+/* 二维码：上下两行，二维码在左、说明在右（2026-12-02 用户指定） */
 .kv .qr{
-  display:inline-block;vertical-align:top;
-  margin:8px 14px 0 0;width:96px;height:auto;
+  display:block;margin:0;width:104px;height:auto;
   border:1px solid var(--line);background:#fff;border-radius:4px;
 }
-.kv .qr-item{display:inline-block;margin:0 16px 0 0;vertical-align:top}
-.kv .qr-cap{display:block;margin-top:4px;font-size:12px;color:var(--muted);letter-spacing:.03em;line-height:1.5}
+.kv .qr-item{display:flex;align-items:center;gap:16px;margin:12px 0 0}
+.kv .qr-cap{display:block;margin:0;font-size:13px;color:var(--ink-soft);letter-spacing:.03em;line-height:1.7}
 
 /* ---------- 栏目页锚点 pills（替代悬停下拉） ---------- */
 .pills{
@@ -369,6 +369,13 @@ body.immersive .main{max-width:none;padding:0}
 }
 @keyframes galspin{to{transform:rotate(360deg)}}
 .gal-img.gal-dim{opacity:0}
+/* 缩略图垫片：绝对定位叠在展示框正中，主图未解码时顶替显示（与主图不同屏） */
+.gal-ph{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  max-width:84%;max-height:84%;width:auto;height:auto;object-fit:contain;
+  opacity:0;transition:opacity .18s ease;
+}
+.gal-ph.show{opacity:1}
 .gal-brand{
   position:absolute;top:14px;left:22px;z-index:6;
   font-size:14px;letter-spacing:.14em;
@@ -466,24 +473,24 @@ body.lb-open{overflow:hidden}
   .wrap{padding:0 16px}
   .main{padding:22px 16px 52px;min-height:50vh}
 
-  /* 两行：姓名+搜索 / 导航横滚 */
-  .head-row{flex-wrap:wrap;height:auto;padding:10px 0 0;gap:0 12px}
+  /* 三行：姓名 / 导航横滚 / 全宽搜索框（2026-12-02 用户反馈重排） */
+  .head-row{flex-wrap:wrap;height:auto;padding:8px 0 10px;gap:0}
   .brand{flex:1 1 auto}
   .name{font-size:20px}
   .name-en{font-size:10.5px;margin-left:7px}
-  .search{margin:0 0 0 auto;flex:0 1 190px}
-  .search-input{flex:1 1 auto;width:auto;min-width:0;font-size:16px;padding:7px 10px}
-  .search-input:focus{width:auto}
-  .search-btn{padding:7px 12px;font-size:16px}
-  .search-kbd{display:none}
   .nav{
-    flex:1 1 100%;
+    order:2;flex:1 1 100%;
     overflow-x:auto;white-space:nowrap;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;
-    margin:0 -16px;padding:0 16px 0;
+    margin:0 -16px;padding:0 16px;
   }
   .nav::-webkit-scrollbar{display:none}
   .nav a{padding:9px 12px;font-size:14px}
+  .search{order:3;flex:1 1 100%;margin:6px 0 0}
+  .search-input{flex:1 1 auto;width:auto;min-width:0;font-size:16px;padding:8px 12px;border-radius:4px 0 0 4px}
+  .search-input:focus{width:auto}
+  .search-btn{padding:8px 14px;font-size:15px;border-radius:0 4px 4px 0}
+  .search-kbd{display:none}
 
   .page-title{font-size:21px}
   .page-meta{margin:0 0 18px}
@@ -496,7 +503,7 @@ body.lb-open{overflow:hidden}
   .chip{font-size:14px}
   .kv div{padding:8px 0;flex-wrap:wrap}
   .kv dt{flex:0 0 76px;font-size:13px}
-  .kv .qr{width:84px;margin:8px 12px 0 0}
+  .kv .qr{width:84px}
 
   .home-grid{flex-direction:column;gap:8px}
   .home-side{position:static;display:flex;flex-direction:row;gap:10px}
@@ -520,6 +527,7 @@ body.lb-open{overflow:hidden}
 
   .gal-stage{height:calc(100svh - var(--head-h))}
   .gal-img{max-width:92%}
+  .gal-ph{max-width:92%}
   .gal-brand{top:10px;left:14px;font-size:13px}
   .gal-arrow{width:40px;height:64px;font-size:30px}
   .gal-full,.gal-play{width:32px;height:32px;font-size:15px}
@@ -546,6 +554,6 @@ body.lb-open{overflow:hidden}
   .name{font-size:18px}
   .search-btn{padding:7px 10px}
   .nav a{padding:9px 10px;font-size:13.5px}
-  .kv .qr{width:72px}
+  .kv .qr{width:76px}
   .book-card{padding:8px}
 }

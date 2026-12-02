@@ -286,7 +286,7 @@
       ['办公地点', p.office],
       ['电子邮件', p.email ? '<a href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a>' : ''],
       ['社交媒体', qrCell('media/qrcode-modernling.jpg', '微信公众号 摩登语言学（ID：Modern_Linguistics）') +
-        qrCell('media/qrcode-xiaohongshu.jpg', '小红书 HomoloquensLab')]
+        qrCell('media/qrcode-xiaohongshu.jpg', '小红书 摩登语言学（ID：HomoloquensLab）')]
     ];
     var ls = (p.links || []).filter(function (l) { return l && l.url && String(l.url).trim(); });
     if (ls.length) {
